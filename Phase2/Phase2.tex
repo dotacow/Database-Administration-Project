@@ -183,8 +183,10 @@ The following formal queries express core LMS retrieval operations using Selecti
     \item \textbf{Active Loans Report ($\bowtie, \sigma, \pi$):} List borrower names, book titles, and due dates for all unreturned loans:
     \[\pi_{\text{full\_name, title, due\_date}}\Big(\text{MEMBER} \bowtie_{\text{member\_id}} \sigma_{\text{return\_date IS NULL}}(\text{LOAN}) \bowtie_{\text{isbn}} \text{BOOK}\Big)\]
 
-    \item \textbf{Catalog Search by Author ($\bowtie, \sigma, \pi$):} Retrieve titles and publication years of all books written by \texttt{'Abraham Silberschatz'}:
-    \[\pi_{\text{title, isbn, pub\_year}}\Big(\text{BOOK} \bowtie_{\text{isbn}} \text{BOOK\_AUTHOR} \bowtie_{\text{author\_id}} \sigma_{\text{author\_name} = \text{'Abraham Silberschatz'}}(\text{AUTHOR})\Big)\]
+    \item \textbf{Catalog Search by Author ($\bowtie, \sigma, \pi$):} Retrieve titles and publication years of all books written by \texttt{'Prof. Mohd Shkoukani
+'}:
+    \[\pi_{\text{title, isbn, pub\_year}}\Big(\text{BOOK} \bowtie_{\text{isbn}} \text{BOOK\_AUTHOR} \bowtie_{\text{author\_id}} \sigma_{\text{author\_name} = \text{'Prof. Mohd Shkoukani
+'}}(\text{AUTHOR})\Big)\]
 
     \item \textbf{Active Members Without Borrowing History ($-, \sigma, \pi$):} Find IDs of active members who have never borrowed a book:
     \[\pi_{\text{member\_id}}\big(\sigma_{\text{status} = \text{'ACTIVE'}}(\text{MEMBER})\big) - \pi_{\text{member\_id}}(\text{LOAN})\]
@@ -221,17 +223,17 @@ Assuming a standard disk block size $B = 4096\text{ bytes}$ (4~KiB) with unspann
 \end{tabular}
 \end{table}
 
-Accounting for a $30\%$ structural overhead for B\textsuperscript{+}-Tree index pages and block headers ($17.03 \times 1.30 = 22.14\text{ MiB}$), active database files require approximately \textbf{22.2~MiB} after five years. Including Write-Ahead Logs (WAL) and automated daily backups, provisioning \textbf{1~GiB} of dedicated SSD storage guarantees ample operational headroom.
+Accounting for a $30\%$ structural overhead for multi-level index pages and block headers ($17.03 \times 1.30 = 22.14\text{ MiB}$), active database files require approximately \textbf{22.2~MiB} after five years. Including Write-Ahead Logs (WAL) and automated daily backups, provisioning \textbf{1~GiB} of dedicated SSD storage guarantees ample operational headroom.
 
 \subsection{File Organization Selection and Justification}
 \begin{itemize}
-    \item \textbf{Heap File Organization (Selected):} Records are appended to the end of the file (or placed via a free-space map) in $O(1)$ block I/O without maintaining physical sort order. This is optimal for high-frequency transactional inserts (\texttt{LOAN} check-outs and \texttt{FINE} generation), while secondary B\textsuperscript{+}-Tree indexes eliminate $O(b)$ linear search penalties.
+    \item \textbf{Heap File Organization (Selected):} Records are appended to the end of the file (or placed via a free-space map) in $O(1)$ block I/O without maintaining physical sort order. This is optimal for high-frequency transactional inserts (\texttt{LOAN} check-outs and \texttt{FINE} generation), while secondary multi-level indexes eliminate $O(b)$ linear search penalties.
     \item \textbf{Sequential File Organization (Rejected):} Maintaining records physically sorted by primary key accelerates binary search to $O(\log_2 b)$, but inserting new books or daily loans requires shifting subsequent records ($O(b)$ I/O) or maintaining overflow chains that degrade scan performance and require periodic reorganization.
     \item \textbf{Hash File Organization (Rejected):} Static or dynamic hashing provides $O(1)$ equality lookups on a single hash key, but cannot execute range predicates (e.g., \texttt{due\_date < CURRENT\_DATE}, \texttt{pub\_year > 2020}) or prefix title searches required by the LMS, forcing full bucket scans.
 \end{itemize}
 
 \section{Indexing Strategy}
-To meet the sub-two-second response requirement without degrading write throughput, the following B\textsuperscript{+}-Tree indexes are defined:
+To meet the sub-two-second response requirement without degrading write throughput, the following multi-level indexes are defined:
 
 \begin{table}[htbp]
 \centering
