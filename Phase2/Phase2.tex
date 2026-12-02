@@ -1,0 +1,256 @@
+% Phase2/Phase2.tex
+% Compile from Phase2/: TEXINPUTS=".:../Phase1:" latexmk -pdf Phase2.tex
+% University: Applied Science Private University
+% PHASE 2:
+\documentclass{thesis-library}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{er,positioning,shapes.geometric,arrows.meta,calc}
+
+\graphicspath{{images/}}
+\renewcommand{\ttdefault}{lmtt}
+\captionsetup{justification=centering}
+\emergencystretch=1.5em
+\newcommand{\tablefont}{\footnotesize\setstretch{1.15}\hyphenpenalty=10000\relax}
+
+\begin{document}
+
+\newcommand{\thesisTitle}{Library Management System (LMS)\\[0.3cm]\large Phase 2: Project Design \& Analysis}
+\newcommand{\byLabel}{By:}
+\newcommand{\studentName}{\begin{tabular}{c}Yousef Kitaneh (202311043)\\ Mohammed Abudaqqa (202310896)\\ Nasser basheer (202312323)\\ Mohammad Amin (202411102)\end{tabular}}
+\newcommand{\supervisorLabel}{Instructor:}
+\newcommand{\supervisorName}{Prof. Mohammad A. Shkoukani}
+\newcommand{\degreeLineALabel}{Database Systems Administration}
+\newcommand{\majorName}{}
+\newcommand{\universityName}{Applied Science Private University}
+\newcommand{\deanshipName}{Faculty of Information Technology}
+\newcommand{\regionName}{Amman - Jordan}
+\newcommand{\degreeyearName}{2026}
+\newcommand{\degreemonthName}{December}
+
+\makecoverpage
+
+\pagenumbering{roman}
+
+\newpage
+\chapter*{\centering \Huge Table of Contents}
+\addcontentsline{toc}{chapter}{Table of Contents}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\tableofcontents
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
+
+\newpage
+\pagenumbering{arabic}
+
+% ── Chapter 2: Project Design and Analysis Phase ─────────────────────────────
+
+\printchaptertitle{Project Design and Analysis Phase}
+
+\section{Data Analysis}
+
+\subsection{Entities and Attributes}
+To satisfy the functional and security requirements defined in Phase 1 while eliminating data redundancy (3NF), the LMS is structured into six core entities and one associative entity:
+\begin{itemize}
+    \item \textbf{MEMBER:} Stores registered borrowers. Attributes: \underline{\texttt{member\_id}}, \texttt{full\_name}, \texttt{email}, \texttt{phone}, \texttt{password\_hash}, \texttt{join\_date}, \texttt{status}.
+    \item \textbf{LIBRARIAN:} Stores authorized staff accounts enforcing Role-Based Access Control (RBAC). Attributes: \underline{\texttt{librarian\_id}}, \texttt{full\_name}, \texttt{username}, \texttt{password\_hash}, \texttt{role}.
+    \item \textbf{BOOK:} Stores catalog items and stock counts. Attributes: \underline{\texttt{isbn}}, \texttt{title}, \texttt{category}, \texttt{pub\_year}, \texttt{total\_copies}, \texttt{available\_copies}.
+    \item \textbf{AUTHOR:} Stores unique book authors. Attributes: \underline{\texttt{author\_id}}, \texttt{author\_name}.
+    \item \textbf{BOOK\_AUTHOR:} Associative entity resolving the many-to-many authorship relation. Attributes: \underline{\texttt{isbn}}, \underline{\texttt{author\_id}}.
+    \item \textbf{LOAN:} Tracks active and historical check-out transactions. Attributes: \underline{\texttt{loan\_id}}, \texttt{member\_id}, \texttt{isbn}, \texttt{librarian\_id}, \texttt{borrow\_date}, \texttt{due\_date}, \texttt{return\_date}, \texttt{renewal\_count}.
+    \item \textbf{FINE:} Tracks overdue penalties linked to loans. Attributes: \underline{\texttt{fine\_id}}, \texttt{loan\_id}, \texttt{amount}, \texttt{issued\_date}, \texttt{paid\_status}.
+\end{itemize}
+
+\subsection{Relationships and Cardinalities}
+\begin{itemize}
+    \item \textbf{MEMBER -- LOAN ($1:N$):} One member may initiate many loan transactions; each loan belongs to exactly one member.
+    \item \textbf{LIBRARIAN -- LOAN ($1:N$):} One librarian processes many loan check-outs; each loan is authorized by one librarian.
+    \item \textbf{BOOK -- LOAN ($1:N$):} One book title (identified by ISBN) can be borrowed across many loan records over time; each loan references one book.
+    \item \textbf{LOAN -- FINE ($1:1$):} An overdue loan incurs at most one consolidated fine record; each fine corresponds to exactly one loan.
+    \item \textbf{BOOK -- AUTHOR ($M:N$):} A book may be co-authored by multiple authors, and an author may write multiple books.
+\end{itemize}
+
+\subsection{Estimated Data Volume}
+Table~\ref{tab:volume} projects record counts from initial deployment through Year 5 for a mid-sized university library (~5,000 active patrons and ~25,000 annual check-outs).
+
+\begin{table}[htbp]
+\centering
+\caption{5-Year Estimated Record Growth}
+\label{tab:volume}
+\tablefont
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Entity / Table} & \textbf{Initial Records} & \textbf{Annual Growth} & \textbf{Year 5 Total} \\
+\midrule
+\texttt{MEMBER}       & 5,000  & +1,000 / yr & 10,000  \\
+\texttt{LIBRARIAN}    & 15     & +2 / yr     & 25      \\
+\texttt{BOOK}         & 15,000 & +2,000 / yr & 25,000  \\
+\texttt{AUTHOR}       & 10,000 & +1,200 / yr & 16,000  \\
+\texttt{BOOK\_AUTHOR} & 22,500 & +3,000 / yr & 37,500  \\
+\texttt{LOAN}         & 0      & +25,000 / yr & 125,000 \\
+\texttt{FINE}         & 0      & +3,750 / yr & 18,750  \\
+\midrule
+\textbf{Total}        & \textbf{52,515} & \textbf{+35,952 / yr} & \textbf{232,275} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{ER Diagram (Conceptual Design)}
+Figure~\ref{fig:erd} illustrates the conceptual Entity-Relationship model in Chen notation, depicting entity sets, attributes, underlined primary keys, relationship diamonds, and structural cardinalities.
+
+\begin{figure}[htbp]
+    \centering
+    \input{diagrams/erd}
+    \caption{Conceptual Entity-Relationship Diagram (Chen Notation)}
+    \label{fig:erd}
+\end{figure}
+
+\section{Schema Logical Design}
+The conceptual ERD maps to seven normalized relational tables (3NF). Figure~\ref{fig:schema} depicts the referential dependencies, and Table~\ref{tab:schema_constraints} specifies exact column types, keys, and integrity constraints.
+
+\begin{figure}[htbp]
+    \centering
+    \input{diagrams/schema}
+    \caption{Logical Relational Schema and Foreign Key Mapping}
+    \label{fig:schema}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Relational Schema Definitions, Keys, and Integrity Constraints}
+\label{tab:schema_constraints}
+\tablefont
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Table} & \textbf{Column} & \textbf{Data Type} & \textbf{Keys \& Constraints} \\
+\midrule
+\texttt{MEMBER} & \texttt{member\_id} & \texttt{INT} & \texttt{PRIMARY KEY AUTO\_INCREMENT} \\
+ & \texttt{full\_name} & \texttt{VARCHAR(100)} & \texttt{NOT NULL} \\
+ & \texttt{email} & \texttt{VARCHAR(120)} & \texttt{NOT NULL, UNIQUE} \\
+ & \texttt{phone} & \texttt{VARCHAR(20)} & \texttt{NOT NULL} \\
+ & \texttt{password\_hash} & \texttt{CHAR(60)} & \texttt{NOT NULL} \\
+ & \texttt{join\_date} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} \\
+ & \texttt{status} & \texttt{VARCHAR(15)} & \texttt{NOT NULL, CHECK (status IN ('ACTIVE','SUSPENDED'))} \\
+\midrule
+\texttt{LIBRARIAN} & \texttt{librarian\_id} & \texttt{INT} & \texttt{PRIMARY KEY AUTO\_INCREMENT} \\
+ & \texttt{full\_name} & \texttt{VARCHAR(100)} & \texttt{NOT NULL} \\
+ & \texttt{username} & \texttt{VARCHAR(50)} & \texttt{NOT NULL, UNIQUE} \\
+ & \texttt{password\_hash} & \texttt{CHAR(60)} & \texttt{NOT NULL} \\
+ & \texttt{role} & \texttt{VARCHAR(20)} & \texttt{NOT NULL, CHECK (role IN ('ADMIN','STAFF'))} \\
+\midrule
+\texttt{BOOK} & \texttt{isbn} & \texttt{CHAR(13)} & \texttt{PRIMARY KEY} \\
+ & \texttt{title} & \texttt{VARCHAR(200)} & \texttt{NOT NULL} \\
+ & \texttt{category} & \texttt{VARCHAR(50)} & \texttt{NOT NULL} \\
+ & \texttt{pub\_year} & \texttt{SMALLINT} & \texttt{NOT NULL, CHECK (pub\_year >= 1450)} \\
+ & \texttt{total\_copies} & \texttt{INT} & \texttt{NOT NULL, CHECK (total\_copies >= 0)} \\
+ & \texttt{available\_copies} & \texttt{INT} & \texttt{NOT NULL, CHECK (available\_copies BETWEEN 0 AND total\_copies)} \\
+\midrule
+\texttt{AUTHOR} & \texttt{author\_id} & \texttt{INT} & \texttt{PRIMARY KEY AUTO\_INCREMENT} \\
+ & \texttt{author\_name} & \texttt{VARCHAR(100)} & \texttt{NOT NULL} \\
+\midrule
+\texttt{BOOK\_AUTHOR} & \texttt{isbn} & \texttt{CHAR(13)} & \texttt{PRIMARY KEY, FK -> BOOK(isbn) ON DELETE CASCADE} \\
+ & \texttt{author\_id} & \texttt{INT} & \texttt{PRIMARY KEY, FK -> AUTHOR(author\_id) ON DELETE RESTRICT} \\
+\midrule
+\texttt{LOAN} & \texttt{loan\_id} & \texttt{INT} & \texttt{PRIMARY KEY AUTO\_INCREMENT} \\
+ & \texttt{member\_id} & \texttt{INT} & \texttt{NOT NULL, FK -> MEMBER(member\_id) ON DELETE RESTRICT} \\
+ & \texttt{isbn} & \texttt{CHAR(13)} & \texttt{NOT NULL, FK -> BOOK(isbn) ON DELETE RESTRICT} \\
+ & \texttt{librarian\_id} & \texttt{INT} & \texttt{NOT NULL, FK -> LIBRARIAN(librarian\_id) ON DELETE RESTRICT} \\
+ & \texttt{borrow\_date} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} \\
+ & \texttt{due\_date} & \texttt{DATE} & \texttt{NOT NULL, CHECK (due\_date > borrow\_date)} \\
+ & \texttt{return\_date} & \texttt{DATE} & \texttt{NULL, CHECK (return\_date IS NULL OR return\_date >= borrow\_date)} \\
+ & \texttt{renewal\_count} & \texttt{TINYINT} & \texttt{NOT NULL, DEFAULT 0, CHECK (renewal\_count BETWEEN 0 AND 2)} \\
+\midrule
+\texttt{FINE} & \texttt{fine\_id} & \texttt{INT} & \texttt{PRIMARY KEY AUTO\_INCREMENT} \\
+ & \texttt{loan\_id} & \texttt{INT} & \texttt{NOT NULL, UNIQUE, FK -> LOAN(loan\_id) ON DELETE CASCADE} \\
+ & \texttt{amount} & \texttt{DECIMAL(6,2)} & \texttt{NOT NULL, CHECK (amount > 0)} \\
+ & \texttt{issued\_date} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} \\
+ & \texttt{paid\_status} & \texttt{VARCHAR(10)} & \texttt{NOT NULL, DEFAULT 'UNPAID', CHECK (paid\_status IN ('UNPAID','PAID'))} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Relational Algebra Queries}
+The following formal queries express core LMS retrieval operations using Selection ($\sigma$), Projection ($\pi$), Natural Join ($\bowtie$), Set Difference ($-$), and Union ($\cup$):
+
+\begin{enumerate}
+    \item \textbf{Available Modern Computer Science Books ($\sigma, \pi$):} Retrieve the ISBN, title, and available copies of all Computer Science books published after 2020 with stock available:
+    \[\pi_{\text{isbn, title, available\_copies}}\Big(\sigma_{\text{category} = \text{'Computer Science'} \,\land\, \text{pub\_year} > 2020 \,\land\, \text{available\_copies} > 0}(\text{BOOK})\Big)\]
+
+    \item \textbf{Active Loans Report ($\bowtie, \sigma, \pi$):} List borrower names, book titles, and due dates for all unreturned loans:
+    \[\pi_{\text{full\_name, title, due\_date}}\Big(\text{MEMBER} \bowtie_{\text{member\_id}} \sigma_{\text{return\_date IS NULL}}(\text{LOAN}) \bowtie_{\text{isbn}} \text{BOOK}\Big)\]
+
+    \item \textbf{Catalog Search by Author ($\bowtie, \sigma, \pi$):} Retrieve titles and publication years of all books written by \texttt{'Abraham Silberschatz'}:
+    \[\pi_{\text{title, isbn, pub\_year}}\Big(\text{BOOK} \bowtie_{\text{isbn}} \text{BOOK\_AUTHOR} \bowtie_{\text{author\_id}} \sigma_{\text{author\_name} = \text{'Abraham Silberschatz'}}(\text{AUTHOR})\Big)\]
+
+    \item \textbf{Active Members Without Borrowing History ($-, \sigma, \pi$):} Find IDs of active members who have never borrowed a book:
+    \[\pi_{\text{member\_id}}\big(\sigma_{\text{status} = \text{'ACTIVE'}}(\text{MEMBER})\big) - \pi_{\text{member\_id}}(\text{LOAN})\]
+
+    \item \textbf{Delinquent Borrowers ($\cup, \bowtie, \sigma, \pi$):} Retrieve IDs of members who either currently hold overdue books or owe unpaid fines:
+    \[\pi_{\text{member\_id}}\big(\sigma_{\text{return\_date IS NULL} \,\land\, \text{due\_date} < \text{CURRENT\_DATE}}(\text{LOAN})\big) \;\cup\; \pi_{\text{member\_id}}\Big(\text{LOAN} \bowtie_{\text{loan\_id}} \sigma_{\text{paid\_status} = \text{'UNPAID'}}(\text{FINE})\Big)\]
+\end{enumerate}
+
+\section{Disk Storage Planning}
+
+\subsection{Record Size and Storage Capacity Calculation}
+Assuming a standard disk block size $B = 4096\text{ bytes}$ (4~KiB) with unspanned record allocation, the blocking factor ($Bfr$) and required data blocks ($b$) at Year 5 ($r_5$) are computed as:
+\[Bfr = \left\lfloor \frac{B}{R} \right\rfloor, \qquad b = \left\lceil \frac{r_5}{Bfr} \right\rceil\]
+
+\begin{table}[htbp]
+\centering
+\caption{Physical Disk Storage Estimation (Block Size $B = 4096\text{ bytes}$, Year 5)}
+\label{tab:storage}
+\tablefont
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Table} & \textbf{Record Size $R$ (B)} & \textbf{$Bfr$ (rec/blk)} & \textbf{Records ($r_5$)} & \textbf{Blocks ($b$)} & \textbf{Allocated Storage} \\
+\midrule
+\texttt{MEMBER}       & 323 & 12  & 10,000  & 834   & 3.26 MiB \\
+\texttt{LIBRARIAN}    & 234 & 17  & 25      & 2     & 8.00 KiB \\
+\texttt{BOOK}         & 273 & 15  & 25,000  & 1,667 & 6.51 MiB \\
+\texttt{AUTHOR}       & 104 & 39  & 16,000  & 411   & 1.61 MiB \\
+\texttt{BOOK\_AUTHOR} & 17  & 240 & 37,500  & 157   & 0.61 MiB \\
+\texttt{LOAN}         & 38  & 107 & 125,000 & 1,169 & 4.57 MiB \\
+\texttt{FINE}         & 26  & 157 & 18,750  & 120   & 0.47 MiB \\
+\midrule
+\textbf{Base Data Total} & --- & --- & \textbf{232,275} & \textbf{4,360} & \textbf{17.03 MiB} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Accounting for a $30\%$ structural overhead for B\textsuperscript{+}-Tree index pages and block headers ($17.03 \times 1.30 = 22.14\text{ MiB}$), active database files require approximately \textbf{22.2~MiB} after five years. Including Write-Ahead Logs (WAL) and automated daily backups, provisioning \textbf{1~GiB} of dedicated SSD storage guarantees ample operational headroom.
+
+\subsection{File Organization Selection and Justification}
+\begin{itemize}
+    \item \textbf{Heap File Organization (Selected):} Records are appended to the end of the file (or placed via a free-space map) in $O(1)$ block I/O without maintaining physical sort order. This is optimal for high-frequency transactional inserts (\texttt{LOAN} check-outs and \texttt{FINE} generation), while secondary B\textsuperscript{+}-Tree indexes eliminate $O(b)$ linear search penalties.
+    \item \textbf{Sequential File Organization (Rejected):} Maintaining records physically sorted by primary key accelerates binary search to $O(\log_2 b)$, but inserting new books or daily loans requires shifting subsequent records ($O(b)$ I/O) or maintaining overflow chains that degrade scan performance and require periodic reorganization.
+    \item \textbf{Hash File Organization (Rejected):} Static or dynamic hashing provides $O(1)$ equality lookups on a single hash key, but cannot execute range predicates (e.g., \texttt{due\_date < CURRENT\_DATE}, \texttt{pub\_year > 2020}) or prefix title searches required by the LMS, forcing full bucket scans.
+\end{itemize}
+
+\section{Indexing Strategy}
+To meet the sub-two-second response requirement without degrading write throughput, the following B\textsuperscript{+}-Tree indexes are defined:
+
+\begin{table}[htbp]
+\centering
+\caption{Physical Indexing Strategy and Query Justification}
+\label{tab:indexes}
+\tablefont
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Index Name} & \textbf{Type} & \textbf{Target Column(s)} & \textbf{Justification \& Benefiting Queries} \\
+\midrule
+\texttt{PK\_BOOK} & Primary & \texttt{BOOK(isbn)} & Anchors catalog records by ISBN; reduces barcode lookup during check-out/return (\texttt{WHERE isbn = ?}) from $1,667$ block scans to $\le 3$ I/Os. \\
+\texttt{PK\_LOAN} & Primary & \texttt{LOAN(loan\_id)} & Accelerates direct loan updates, renewals, and $1:1$ joins with \texttt{FINE(loan\_id)}. \\
+\texttt{IDX\_BOOK\_TITLE} & Secondary & \texttt{BOOK(title)} & Eliminates full table scans on \texttt{BOOK} during prefix/exact title searches by patrons and staff. \\
+\texttt{IDX\_AUTHOR\_NAME} & Secondary & \texttt{AUTHOR(author\_name)} & Speeds up author-based catalog queries prior to joining \texttt{BOOK\_AUTHOR}. \\
+\texttt{IDX\_MEMBER\_EMAIL} & Secondary (Unique) & \texttt{MEMBER(email)} & Enforces email uniqueness in $O(\log_f b)$ time and accelerates member login/profile lookup. \\
+\texttt{IDX\_LOAN\_OVERDUE} & Composite & \texttt{LOAN(return\_date, due\_date)} & Isolates active loans (\texttt{return\_date IS NULL}) and performs an ordered index range scan on \texttt{due\_date} to generate overdue and fine reports without scanning historical returned loans. \\
+\texttt{IDX\_BOOK\_CAT\_YEAR} & Composite & \texttt{BOOK(category, pub\_year)} & Supports filtered catalog browsing (\texttt{WHERE category = ? AND pub\_year >= ?}) using leftmost-prefix matching. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

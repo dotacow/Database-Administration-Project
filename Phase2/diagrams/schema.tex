@@ -1,0 +1,113 @@
+% Phase2/diagrams/schema.tex
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    tbl/.style={
+        rectangle, draw=black, thick, fill=white,
+        inner sep=0pt, font=\sffamily\scriptsize
+    },
+    fk/.style={-{Stealth[length=2.2mm]}, thick, draw=black!80}
+]
+
+% ── MEMBER ────────────────────────────────────────────────────────────────
+\node[tbl] (tbl_member) at (-6.8, 3.8) {
+    \begin{tabular}{l l}
+    \multicolumn{2}{c}{\textbf{MEMBER}} \\
+    \hline
+    \textbf{[PK]} \underline{\texttt{member\_id}} & \texttt{INT} \\
+    \texttt{full\_name} & \texttt{VARCHAR(100)} \\
+    \texttt{email} & \texttt{VARCHAR(120)} \\
+    \texttt{phone} & \texttt{VARCHAR(20)} \\
+    \texttt{password\_hash} & \texttt{CHAR(60)} \\
+    \texttt{join\_date} & \texttt{DATE} \\
+    \texttt{status} & \texttt{VARCHAR(15)} \\
+    \end{tabular}
+};
+
+% ── LIBRARIAN ─────────────────────────────────────────────────────────────
+\node[tbl] (tbl_librarian) at (6.8, 4.1) {
+    \begin{tabular}{l l}
+    \multicolumn{2}{c}{\textbf{LIBRARIAN}} \\
+    \hline
+    \textbf{[PK]} \underline{\texttt{librarian\_id}} & \texttt{INT} \\
+    \texttt{full\_name} & \texttt{VARCHAR(100)} \\
+    \texttt{username} & \texttt{VARCHAR(50)} \\
+    \texttt{password\_hash} & \texttt{CHAR(60)} \\
+    \texttt{role} & \texttt{VARCHAR(20)} \\
+    \end{tabular}
+};
+
+% ── LOAN ──────────────────────────────────────────────────────────────────
+\node[tbl] (tbl_loan) at (0, 2.2) {
+    \begin{tabular}{l l}
+    \multicolumn{2}{c}{\textbf{LOAN}} \\
+    \hline
+    \textbf{[PK]} \underline{\texttt{loan\_id}} & \texttt{INT} \\
+    \textbf{[FK]} \texttt{member\_id} & \texttt{INT} \\
+    \textbf{[FK]} \texttt{isbn} & \texttt{CHAR(13)} \\
+    \textbf{[FK]} \texttt{librarian\_id} & \texttt{INT} \\
+    \texttt{borrow\_date} & \texttt{DATE} \\
+    \texttt{due\_date} & \texttt{DATE} \\
+    \texttt{return\_date} & \texttt{DATE} \\
+    \texttt{renewal\_count} & \texttt{TINYINT} \\
+    \end{tabular}
+};
+
+% ── FINE ──────────────────────────────────────────────────────────────────
+\node[tbl] (tbl_fine) at (6.8, -1.2) {
+    \begin{tabular}{l l}
+    \multicolumn{2}{c}{\textbf{FINE}} \\
+    \hline
+    \textbf{[PK]} \underline{\texttt{fine\_id}} & \texttt{INT} \\
+    \textbf{[FK]} \texttt{loan\_id} & \texttt{INT} \\
+    \texttt{amount} & \texttt{DECIMAL(6,2)} \\
+    \texttt{issued\_date} & \texttt{DATE} \\
+    \texttt{paid\_status} & \texttt{VARCHAR(10)} \\
+    \end{tabular}
+};
+
+% ── BOOK ──────────────────────────────────────────────────────────────────
+\node[tbl] (tbl_book) at (-6.8, -1.5) {
+    \begin{tabular}{l l}
+    \multicolumn{2}{c}{\textbf{BOOK}} \\
+    \hline
+    \textbf{[PK]} \underline{\texttt{isbn}} & \texttt{CHAR(13)} \\
+    \texttt{title} & \texttt{VARCHAR(200)} \\
+    \texttt{category} & \texttt{VARCHAR(50)} \\
+    \texttt{pub\_year} & \texttt{SMALLINT} \\
+    \texttt{total\_copies} & \texttt{INT} \\
+    \texttt{available\_copies} & \texttt{INT} \\
+    \end{tabular}
+};
+
+% ── BOOK_AUTHOR ───────────────────────────────────────────────────────────
+\node[tbl] (tbl_book_author) at (0, -3.8) {
+    \begin{tabular}{l l}
+    \multicolumn{2}{c}{\textbf{BOOK\_AUTHOR}} \\
+    \hline
+    \textbf{[PK, FK]} \underline{\texttt{isbn}} & \texttt{CHAR(13)} \\
+    \textbf{[PK, FK]} \underline{\texttt{author\_id}} & \texttt{INT} \\
+    \end{tabular}
+};
+
+% ── AUTHOR ────────────────────────────────────────────────────────────────
+\node[tbl] (tbl_author) at (-6.8, -5.2) {
+    \begin{tabular}{l l}
+    \multicolumn{2}{c}{\textbf{AUTHOR}} \\
+    \hline
+    \textbf{[PK]} \underline{\texttt{author\_id}} & \texttt{INT} \\
+    \texttt{author\_name} & \texttt{VARCHAR(100)} \\
+    \end{tabular}
+};
+
+% ── Foreign Key Arrows (FK -> PK) ─────────────────────────────────────────
+\draw[fk] ($(tbl_loan.west)+(0,0.55)$) -- ++(-0.8,0) |- ($(tbl_member.east)+(0,0.85)$);
+\draw[fk] ($(tbl_loan.east)+(0,0.10)$) -- ++(0.8,0) |- ($(tbl_librarian.west)+(0,0.55)$);
+\draw[fk] ($(tbl_loan.west)+(0,0.32)$) -- ++(-1.1,0) |- ($(tbl_book.east)+(0,0.70)$);
+
+\draw[fk] ($(tbl_fine.west)+(0,0.32)$) -- ++(-0.8,0) |- ($(tbl_loan.east)+(0,0.78)$);
+
+\draw[fk] ($(tbl_book_author.west)+(0,0.05)$) -- ++(-0.9,0) |- ($(tbl_book.east)+(0,0.70)$);
+\draw[fk] ($(tbl_book_author.west)+(0,-0.22)$) -- ++(-0.9,0) |- ($(tbl_author.east)+(0,0.12)$);
+
+\end{tikzpicture}%
+}

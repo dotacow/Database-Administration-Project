@@ -1,0 +1,101 @@
+% Phase2/diagrams/erd.tex
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, thick, fill=blue!6, minimum width=2.4cm, minimum height=0.85cm, font=\bfseries\sffamily\small},
+    rel/.style={diamond, draw=black, thick, fill=yellow!15, aspect=2.1, inner sep=1.5pt, font=\bfseries\sffamily\scriptsize},
+    attr/.style={ellipse, draw=black, fill=white, inner sep=1.5pt, minimum width=1.6cm, minimum height=0.55cm, font=\sffamily\scriptsize},
+    card/.style={font=\bfseries\sffamily\scriptsize, fill=white, inner sep=1pt}
+]
+
+% ── Entities ──────────────────────────────────────────────────────────────
+\node[entity] (member)    at (-6,  4.2) {MEMBER};
+\node[entity] (librarian) at ( 6,  4.2) {LIBRARIAN};
+\node[entity] (loan)      at ( 0,  0.0) {LOAN};
+\node[entity] (fine)      at ( 7, -3.5) {FINE};
+\node[entity] (book)      at (-6, -4.5) {BOOK};
+\node[entity] (author)    at ( 1, -7.8) {AUTHOR};
+
+% ── Relationships ─────────────────────────────────────────────────────────
+\node[rel] (initiates)  at (-3.0,  2.1) {INITIATES};
+\node[rel] (processes)  at ( 3.0,  2.1) {PROCESSES};
+\node[rel] (issued_in)  at (-3.0, -2.25){ISSUED\_IN};
+\node[rel] (incurs)     at ( 3.6, -1.8) {INCURS};
+\node[rel] (written_by) at (-2.5, -6.3) {WRITTEN\_BY};
+
+% ── Relationship Connections & Cardinalities ──────────────────────────────
+\draw[thick] (member) -- node[card, pos=0.25, above right] {1} (initiates)
+                      -- node[card, pos=0.75, above right] {N} (loan);
+
+\draw[thick] (librarian) -- node[card, pos=0.25, above left] {1} (processes)
+                         -- node[card, pos=0.75, above left] {N} (loan);
+
+\draw[thick] (book) -- node[card, pos=0.25, above left] {1} (issued_in)
+                    -- node[card, pos=0.75, above left] {N} (loan);
+
+\draw[thick] (loan) -- node[card, pos=0.25, above right] {1} (incurs)
+                    -- node[card, pos=0.75, above right] {0..1} (fine);
+
+\draw[thick] (book) -- node[card, pos=0.25, above right] {M} (written_by)
+                    -- node[card, pos=0.75, above right] {N} (author);
+
+% ── MEMBER Attributes ─────────────────────────────────────────────────────
+\node[attr] (m_id)     at (-9.5, 6.4) {\underline{member\_id}};
+\node[attr] (m_name)   at (-6.3, 7.0) {full\_name};
+\node[attr] (m_email)  at (-3.2, 6.6) {email};
+\node[attr] (m_phone)  at (-10.3, 4.7) {phone};
+\node[attr] (m_pass)   at (-10.3, 3.0) {password\_hash};
+\node[attr] (m_join)   at (-9.2, 1.4) {join\_date};
+\node[attr] (m_stat)   at (-6.5, 1.4) {status};
+
+\foreach \a in {m_id, m_name, m_email, m_phone, m_pass, m_join, m_stat}
+    \draw (member) -- (\a);
+
+% ── LIBRARIAN Attributes ──────────────────────────────────────────────────
+\node[attr] (l_id)     at ( 3.4, 6.6) {\underline{librarian\_id}};
+\node[attr] (l_name)   at ( 6.4, 7.0) {full\_name};
+\node[attr] (l_user)   at ( 9.5, 6.4) {username};
+\node[attr] (l_pass)   at (10.3, 4.3) {password\_hash};
+\node[attr] (l_role)   at ( 9.5, 2.2) {role};
+
+\foreach \a in {l_id, l_name, l_user, l_pass, l_role}
+    \draw (librarian) -- (\a);
+
+% ── LOAN Attributes ───────────────────────────────────────────────────────
+\node[attr] (ln_id)    at ( 0.0,  2.6) {\underline{loan\_id}};
+\node[attr] (ln_bdate) at (-1.8,  4.3) {borrow\_date};
+\node[attr] (ln_ddate) at ( 1.8,  4.3) {due\_date};
+\node[attr] (ln_rdate) at (-1.3, -2.6) {return\_date};
+\node[attr] (ln_ren)   at ( 1.3, -2.6) {renewal\_count};
+
+\foreach \a in {ln_id, ln_bdate, ln_ddate, ln_rdate, ln_ren}
+    \draw (loan) -- (\a);
+
+% ── FINE Attributes ───────────────────────────────────────────────────────
+\node[attr] (f_id)     at (10.3, -2.0) {\underline{fine\_id}};
+\node[attr] (f_amt)    at (10.6, -3.5) {amount};
+\node[attr] (f_date)   at (10.1, -5.0) {issued\_date};
+\node[attr] (f_stat)   at ( 7.0, -5.9) {paid\_status};
+
+\foreach \a in {f_id, f_amt, f_date, f_stat}
+    \draw (fine) -- (\a);
+
+% ── BOOK Attributes ───────────────────────────────────────────────────────
+\node[attr] (b_isbn)   at (-9.0, -1.2) {\underline{isbn}};
+\node[attr] (b_title)  at (-10.2,-2.8) {title};
+\node[attr] (b_cat)    at (-10.3,-4.5) {category};
+\node[attr] (b_year)   at (-9.6, -6.1) {pub\_year};
+\node[attr] (b_tot)    at (-7.4, -7.2) {total\_copies};
+\node[attr] (b_avail)  at (-4.8, -7.6) {available\_copies};
+
+\foreach \a in {b_isbn, b_title, b_cat, b_year, b_tot, b_avail}
+    \draw (book) -- (\a);
+
+% ── AUTHOR Attributes ─────────────────────────────────────────────────────
+\node[attr] (a_id)     at ( 1.0, -9.8) {\underline{author\_id}};
+\node[attr] (a_name)   at ( 4.6, -8.5) {author\_name};
+
+\foreach \a in {a_id, a_name}
+    \draw (author) -- (\a);
+
+\end{tikzpicture}%
+}
